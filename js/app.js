@@ -1,11 +1,11 @@
-import { EXERCISES, DAYS, DAY_ORDER, WARMUP, COOLDOWN, REST_DAY, SEASON_WEEKS, phaseFor, setsFor, repsFor, unitLabel } from './program.js';
+import { EXERCISES, PLANS, NOT_IN_GYM, CARDIO_GOAL, DAY_ORDER, WARMUP, COOLDOWN, REST_DAY, SEASON_WEEKS, phaseFor, setsFor, repsFor, unitLabel } from './program.js';
 import { TIPS, randomTip, HYPE, rankFor } from './tips.js';
 import * as store from './store.js';
 import * as spotify from './spotify.js';
 import { slotIcs, bookingIcs, isTime, isDate, toMin, fromMin, beforeLabel } from './ics.js';
 import { haptic, initHoldRepeat, initLongPress, initSwipe, initEdgeBack, initSheetDrag, initReorder, initTabScrub } from './gestures.js';
 
-export const APP_VERSION = '2026.12.26-1';
+export const APP_VERSION = '2026.12.26-2';
 
 const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
@@ -34,7 +34,14 @@ const parseNum = (v) => parseFloat(String(v).replace(',', '.'));
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 const isTimeEx = (ex) => ex.unit === 'sec';
 const hasKg = (ex) => ex.unit === 'kg' || ex.unit === 'db';
-const dayName = (k) => DAYS[k].title.split(' – ')[1] || DAYS[k].title;
+// zvolený plán; tréninky uložené před zavedením plánů nemají `plan` a patří k Dylanovu režimu
+const planKey = () => (PLANS[S().settings.plan] ? S().settings.plan : 'gym');
+const planOf = (rec) => (PLANS[rec?.plan] ? rec.plan : 'dylan');
+const daysOf = (plan = planKey()) => PLANS[plan].days;
+const dayName = (k, plan) => { const t = daysOf(plan)[k].title; return t.split(' – ')[1] || t; };
+const warmupFor = (plan) => PLANS[plan].warmup || WARMUP;
+const cooldownFor = (day) => (day.cardio ? [day.cardio.text, ...COOLDOWN.slice(1)] : COOLDOWN);
+const cardioMinOf = (day) => day.cardio?.min ?? 10;
 const videoUrl = (ex) => `https://www.youtube.com/results?search_query=${encodeURIComponent(ex.en + ' proper form')}`;
 
 function toast(msg) {
@@ -74,9 +81,18 @@ function currentWeek(date = new Date()) {
 const seasonOf = (week) => Math.floor((week - 1) / SEASON_WEEKS) + 1;
 
 function nextDayKey() {
-  const last = S().sessions[S().sessions.length - 1];
+  // pořadí dní si drží každý plán zvlášť
+  const last = S().sessions.filter((s) => planOf(s) === planKey()).pop();
   if (!last) return 'A';
   return DAY_ORDER[(DAY_ORDER.indexOf(last.dayKey) + 1) % DAY_ORDER.length];
+}
+
+// kardio v týdnu: chůze ve volné dny + kardio odškrtnuté po tréninku
+function cardioInWeek(mon) {
+  const from = iso(mon), to = iso(addDays(mon, 7));
+  const inWeek = (x) => x.date >= from && x.date < to;
+  return (S().cardio || []).filter(inWeek).reduce((a, c) => a + (c.min || 0), 0)
+    + S().sessions.filter(inWeek).reduce((a, s) => a + (s.cardioMin || 0), 0);
 }
 
 function totalXp() { return S().sessions.reduce((a, s) => a + (s.xp || 0), 0) + (S().cardio || []).length * 30; }
@@ -102,7 +118,7 @@ const r2 = (x) => Math.round(x * 100) / 100;
 function eqCfg() {
   const s = S().settings;
   const n = (v, d) => { const x = parseNum(v); return Number.isFinite(x) && x > 0 ? x : d; };
-  return { dbLight: n(s.eqDbLight, 1), dbHeavy: n(s.eqDbHeavy, 2), dbMax: n(s.eqDbMax, 40), bar: n(s.eqBar, 20), plate: n(s.eqPlate, 1.25), machine: n(s.eqMachine, 2.5) };
+  return { dbLight: n(s.eqDbLight, 1), dbHeavy: n(s.eqDbHeavy, 2), dbMax: n(s.eqDbMax, 40), bar: n(s.eqBar, 20), ez: n(s.eqEz, 10), plate: n(s.eqPlate, 1.25), machine: n(s.eqMachine, 2.5) };
 }
 let dbCache = { key: '', list: [] };
 function dbList() {
@@ -118,7 +134,8 @@ function dbList() {
 }
 function kgGrid(ex) {
   const c = eqCfg();
-  return eqOf(ex) === 'bar' ? { base: c.bar, step: c.plate * 2 } : { base: 0, step: c.machine };
+  const eq = eqOf(ex);
+  return eq === 'bar' || eq === 'ez' ? { base: c[eq], step: c.plate * 2 } : { base: 0, step: c.machine };
 }
 // nejbližší váha, která v gymu je (při shodě ta lehčí)
 function snapKg(ex, kg) {
@@ -164,8 +181,14 @@ function adjReps(E, kg) {
 
 // ---------- náhrady cviků ----------
 // cvik z plánu → co se opravdu cvičí (když jsi ho natrvalo vyměnil)
-const planId = (id) => { const s = S().swaps?.[id]; return s && EXERCISES[s] ? s : id; };
-const swapOptions = (orig) => [orig, ...(EXERCISES[orig]?.alts || [])].filter((id) => EXERCISES[id]);
+// (náhrady si pamatuje každý plán zvlášť, protože jsou pro jiný gym)
+const swapsKey = (plan = planKey()) => (plan === 'gym' ? 'swapsGym' : 'swaps');
+function rememberSwap(st, plan, orig, id) {
+  const m = st[swapsKey(plan)] ||= {};
+  if (id === orig) delete m[orig]; else m[orig] = id;
+}
+const planId = (id) => { const s = S()[swapsKey()]?.[id]; return s && EXERCISES[s] ? s : id; };
+const swapOptions = (orig, plan = planKey()) => [orig, ...(EXERCISES[orig]?.alts || [])].filter((id) => EXERCISES[id] && !(plan === 'gym' && NOT_IN_GYM.has(id)));
 
 function targetFor(id, phase) {
   const ex = EXERCISES[id];
@@ -214,12 +237,13 @@ function nextSlots(n = 3) {
 const booking = (d) => S().bookings[iso(d)] || null;
 
 function estMinutes(dayKey, phase) {
-  const sec = DAYS[dayKey].items.reduce((a, it) => {
+  const day = daysOf()[dayKey];
+  const sec = day.items.reduce((a, it) => { // první cvik supersérie je bez pauzy
     const ex = EXERCISES[planId(it.id)];
     const n = setsFor(it, phase);
-    return a + n * (45 + ex.rest) + 60;
+    return a + n * (45 * (ex.perSide ? 2 : 1) + (it.ss ? 0 : ex.rest)) + 60;
   }, 0);
-  return Math.round(sec / 60 / 5) * 5 + 20; // + rozcvička a LISS
+  return Math.round((sec / 60 + PLANS[planKey()].overhead + cardioMinOf(day)) / 5) * 5; // + rozcvička, protažení a kardio
 }
 
 // ---------- audio / vibrate / wake lock ----------
@@ -408,7 +432,7 @@ VIEWS.home = () => {
   const phase = phaseFor(week);
   const started = !!st.profile.startDate;
   const dk = previewDay || nextDayKey();
-  const day = DAYS[dk];
+  const day = daysOf()[dk];
   const a = st.active;
 
   let hero;
@@ -417,7 +441,7 @@ VIEWS.home = () => {
     hero = `<section class="hero">
       <div class="row between"><span class="chip live"><i></i>Probíhá</span><span class="muted small">${fmtTime((Date.now() - a.startedAt) / 1000)}</span></div>
       <h2 class="hero-title">Den ${a.dayKey}</h2>
-      <p class="hero-sub">${esc(dayName(a.dayKey))}</p>
+      <p class="hero-sub">${esc(dayName(a.dayKey, planOf(a)))}</p>
       <div class="meter"><i style="width:${(done / a.exercises.length) * 100}%"></i></div>
       <p class="muted small">${done} z ${a.exercises.length} cviků hotovo</p>
       <button class="btn primary block" data-action="resume">Pokračovat v tréninku</button>
@@ -467,6 +491,8 @@ VIEWS.home = () => {
   const restDay = ![1, 3, 5].includes(today.getDay());
   const walkedToday = (st.cardio || []).some((c) => c.date === iso(today));
 
+  const cardioMin = cardioInWeek(mon);
+
   const tipIdx = Math.floor(Date.now() / 3.6e6) % TIPS.length;
 
   return `
@@ -491,6 +517,10 @@ VIEWS.home = () => {
       <div class="grow"><b>${walkedToday ? 'Chůze splněna' : 'Volný den · chůze'}</b><small>${walkedToday ? '+30 XP' : '30–45 min svižně'}</small></div>
       <button class="check ${walkedToday ? 'on' : ''}" ${walkedToday ? 'disabled' : 'data-action="cardio"'} aria-label="Odchozeno">${icon('check')}</button>
     </div>` : ''}
+    <div class="item row gap">
+      <span class="tile-ic sm ${cardioMin >= CARDIO_GOAL ? 'good' : ''}">${icon('flame')}</span>
+      <div class="grow"><b>Kardio ${cardioMin} / ${CARDIO_GOAL} min</b><small>${cardioMin >= CARDIO_GOAL ? 'Týdenní cíl splněn' : 'tento týden · po tréninku a chůze ve volné dny'}</small></div>
+    </div>
     <div class="item row gap">
       <span class="tile-ic sm">${icon('cal')}</span>
       <button class="grow plain" data-action="book-open" data-date="${iso(slot)}"><b>${esc([fmtDate(slot), slotLabel(iso(slot))].filter(Boolean).join(' · '))}</b><small>${b?.code ? `Kód <b class="mono">${esc(b.code)}</b>` : b?.booked ? 'Rezervováno · GYM28' : 'GYM28 · nezarezervováno'}</small></button>
@@ -552,8 +582,9 @@ VIEWS.plan = (arg) => {
       <button class="btn sm">Přidat</button>
     </form>`;
   } else {
-    const day = DAYS[tab];
+    const day = daysOf()[tab];
     body = `
+    <p class="foot">Plán: <b>${esc(PLANS[planKey()].name)}</b> · <a class="link small" href="#/settings">změnit</a></p>
     <details class="card slim">
       <summary class="row between"><b>Týden ${phase.w} · ${esc(phase.name)}</b><span class="muted small">Sezóna ${seasonOf(week)} ${icon('down', 'chev')}</span></summary>
       <div class="season">${Array.from({ length: SEASON_WEEKS }, (_, i) => `<i class="${i + 1 < phase.w && st.profile.startDate ? 'past' : ''} ${i + 1 === phase.w ? 'cur' : ''} ${phaseFor(i + 1).adv ? 'adv' : ''}"></i>`).join('')}</div>
@@ -581,8 +612,8 @@ VIEWS.plan = (arg) => {
 
     <details class="group">
       <summary class="item between">Rozcvička, závěr a volné dny ${icon('down', 'chev')}</summary>
-      <div class="item"><small class="muted">Rozcvička</small><ul class="bullets">${WARMUP.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></div>
-      <div class="item"><small class="muted">Závěr</small><ul class="bullets">${COOLDOWN.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></div>
+      <div class="item"><small class="muted">Rozcvička</small><ul class="bullets">${warmupFor(planKey()).map((w) => `<li>${esc(w)}</li>`).join('')}</ul></div>
+      <div class="item"><small class="muted">Závěr</small><ul class="bullets">${cooldownFor(day).map((w) => `<li>${esc(w)}</li>`).join('')}</ul></div>
       <div class="item"><small class="muted">Út · Čt · So</small><p class="small">${esc(REST_DAY.desc)}</p></div>
     </details>
 
@@ -639,15 +670,17 @@ function startWorkout(dayKey) {
   });
   const week = currentWeek();
   const phase = phaseFor(week);
-  const day = DAYS[dayKey];
+  const plan = planKey();
+  const day = daysOf(plan)[dayKey];
   store.update((st) => {
     st.active = {
       id: uid(),
       dayKey,
+      plan,
       week,
       startedAt: Date.now(),
       step: 'warmup',
-      warm: WARMUP.map(() => false),
+      warm: warmupFor(plan).map(() => false),
       cool: COOLDOWN.map(() => false),
       exIdx: 0,
       rest: null,
@@ -689,7 +722,7 @@ VIEWS.workout = () => {
   const top = `
   <header class="wk-top">
     <button class="icon-btn" data-action="pause" aria-label="Zpět">${icon('back')}</button>
-    <div class="wk-title"><b>Den ${a.dayKey} · ${esc(dayName(a.dayKey))}</b><small><span id="elapsed">${fmtTime(elapsed)}</span><span id="np"></span></small></div>
+    <div class="wk-title"><b>Den ${a.dayKey} · ${esc(dayName(a.dayKey, planOf(a)))}</b><small><span id="elapsed">${fmtTime(elapsed)}</span><span id="np"></span></small></div>
     <button class="icon-btn" data-action="sheet" aria-label="Seznam cviků">${icon('list')}</button>
   </header>
   <div class="segbar">${segs}</div>`;
@@ -700,9 +733,9 @@ VIEWS.workout = () => {
     <section class="wk-ex">
       <p class="label">Krok 0 · Rozcvička</p>
       <h1 class="wk-name">Nahřej motor</h1>
-      <p class="muted small">5–8 minut tě ochrání před zraněním.</p>
+      <p class="muted small">${PLANS[planOf(a)].warmupNote}</p>
     </section>
-    ${checklist(WARMUP, a.warm, 'warm')}
+    ${checklist(warmupFor(planOf(a)), a.warm, 'warm')}
     <button class="link small" data-action="sheet">${icon('list', 'sm')} Dnes tě čeká ${a.exercises.length} cviků</button>`;
   } else if (a.step === 'cooldown') {
     body = `
@@ -711,7 +744,7 @@ VIEWS.workout = () => {
       <h1 class="wk-name">Vydýchej se</h1>
       <p class="muted small">Chůze do kopce spálí víc tuku než další série.</p>
     </section>
-    ${checklist(COOLDOWN, a.cool, 'cool')}`;
+    ${checklist(cooldownFor(daysOf(planOf(a))[a.dayKey]), a.cool, 'cool')}`;
   } else {
     const e = activeEx();
     const ex = EXERCISES[e.id];
@@ -816,7 +849,7 @@ function exerciseSheet() {
     const e = activeEx();
     const orig = e.orig || e.id;
     const phase = phaseFor(a.week);
-    const opts = swapOptions(orig).filter((id) => id !== e.id);
+    const opts = swapOptions(orig, planOf(a)).filter((id) => id !== e.id);
     return `${head('Vyměnit cvik')}
       <p class="muted small sheet-p">Teď: <b>${esc(EXERCISES[e.id].name)}</b>. Chybí vybavení nebo je obsazeno? Ťukni na náhradu. Váhy a progrese se počítají pro každý cvik zvlášť.</p>
       <div class="alt-list">${opts.map((id) => altButton(id, phase, { action: 'swap-to', orig, label: id === orig ? 'Původní' : '' })).join('')}</div>
@@ -1020,6 +1053,8 @@ function finishWorkout() {
   const session = {
     id: a.id,
     dayKey: a.dayKey,
+    plan: planOf(a),
+    cardioMin: a.cool?.[0] ? cardioMinOf(daysOf(planOf(a))[a.dayKey]) : 0,
     week: a.week,
     date: iso(new Date(a.startedAt)),
     start: a.startedAt,
@@ -1077,7 +1112,7 @@ VIEWS.summary = (id) => {
   <section class="done-hero">
     <span class="big-check">${icon('check')}</span>
     <p class="hdr-sub">Mise splněna</p>
-    <h1>Den ${s.dayKey} · ${esc(dayName(s.dayKey))}</h1>
+    <h1>Den ${s.dayKey} · ${esc(dayName(s.dayKey, planOf(s)))}</h1>
   </section>
   <section class="tiles">
     <div><b>${dur}</b><small>minut</small></div>
@@ -1180,7 +1215,7 @@ function progressOverview() {
   const startKg = st.profile.weight || null;
   const body = [...(startKg ? [{ date: st.profile.startDate || ss[0]?.date || iso(new Date()), kg: startKg }] : []), ...st.bodyLog];
   // cviky z plánu (s náhradami) + všechno, co jsi kdy cvičil
-  const planned = Object.values(DAYS).flatMap((d) => d.items.map((i) => planId(i.id)));
+  const planned = Object.values(daysOf()).flatMap((d) => d.items.map((i) => planId(i.id)));
   const exIds = [...new Set([...planned, ...ss.flatMap((s) => s.exercises.map((e) => e.id))])].filter((id) => EXERCISES[id]);
 
   return `
@@ -1243,7 +1278,7 @@ function progressHistory() {
   return `<p class="foot hint">Podrž záznam pro další možnosti</p><div class="group">${ss.slice().reverse().slice(0, 50).map((s) => `<details class="item hist" data-long="session" data-id="${s.id}">
     <summary class="row gap">
       <span class="num">${s.dayKey}</span>
-      <span class="grow"><b>${fmtDate(parseISO(s.date))} · ${esc(dayName(s.dayKey))}</b><small>${Math.round((s.end - s.start) / 60000)} min · ${fmtNum(sessionVolume(s))} kg${s.prs ? ` · ${s.prs}× rekord` : ''}${s.tracks?.length ? ` · ${s.tracks.length} skladeb` : ''}</small></span>
+      <span class="grow"><b>${fmtDate(parseISO(s.date))} · ${esc(dayName(s.dayKey, planOf(s)))}</b><small>${Math.round((s.end - s.start) / 60000)} min · ${fmtNum(sessionVolume(s))} kg${s.prs ? ` · ${s.prs}× rekord` : ''}${s.tracks?.length ? ` · ${s.tracks.length} skladeb` : ''}</small></span>
       ${icon('down', 'chev')}
     </summary>
     <ul class="histex">${s.exercises.map((e) => { const ex = EXERCISES[e.id]; if (!ex) return ''; const d = e.sets.filter((x) => x.done); return d.length ? `<li><span>${esc(ex.name)}</span><span class="muted">${d.map((x) => (hasKg(ex) ? `${fmtKg(x.kg)}×${x.reps}` : x.reps)).join(', ')}</span></li>` : ''; }).join('')}</ul>
@@ -1424,8 +1459,17 @@ VIEWS.settings = () => {
     </div>
   </div>
 
+  <h2 class="sec">Tréninkový plán</h2>
+  <div class="group">
+    <div class="item">
+      <div class="seg full">${Object.entries(PLANS).map(([k, v]) => `<button class="${planKey() === k ? 'on' : ''}" data-action="plan-mode" data-v="${k}">${esc(v.name)}</button>`).join('')}</div>
+      <p class="muted xs">${Object.entries(daysOf()).map(([k]) => `${k}: ${esc(dayName(k))}`).join(' · ')}</p>
+    </div>
+  </div>
+  <p class="foot"><b>Můj gym</b>: jedna část těla na den, bez strojů na nohy. <b>Dylanův režim</b>: původní plán na celé tělo pro gym se všemi stroji. Váhy, historie i XP zůstávají při přepnutí stejné.</p>
+
   <h2 class="sec">Vybavení posilovny</h2>
-  <div class="group">${equipRows(['db', 'bar', 'machine'])}</div>
+  <div class="group">${equipRows(['db', 'bar', 'ez', 'machine'])}</div>
   <p class="foot">Appka pak doporučuje jen váhy, které v gymu jsou, a ± skáče po nich. Když v tréninku zvolíš jinou váhu, než je v plánu, přepočítá opakování, aby to bylo stejně náročné.</p>
 
   <h2 class="sec">GYM28</h2>
@@ -1519,6 +1563,12 @@ function equipRows(kinds) {
       <div class="eq-row"><span>nejmenší kotouč</span>${seg('eqPlate', [1.25, 2.5, 5], c.plate)}</div>
     </div>`);
   }
+  if (kinds.includes('ez')) {
+    out.push(`<div class="item eq">
+      <b>EZ osa (zahnutá)</b><small>od ${fmtKg(c.ez)} kg po ${fmtKg(c.plate * 2)} kg</small>
+      <div class="eq-row"><span>osa (kg)</span>${seg('eqEz', [7.5, 10, 12.5], c.ez)}</div>
+    </div>`);
+  }
   if (kinds.includes('machine')) {
     out.push(`<div class="item eq">
       <b>Stroje a kladky</b><small>závaží po ${fmtKg(c.machine)} kg</small>
@@ -1586,10 +1636,7 @@ function swapExercise(newId, remember) {
       else { A.exercises.splice(i, 1, kept, fresh); A.exIdx = i + 1; }
     }
     A.rest = null;
-    if (remember) {
-      st.swaps = st.swaps || {};
-      if (newId === orig) delete st.swaps[orig]; else st.swaps[orig] = newId;
-    }
+    if (remember) rememberSwap(st, planOf(a), orig, newId);
   }, { sync: !!remember });
   haptic('success');
   toast(remember ? `Vyměněno a zapamatováno: ${nex.name}` : `Dnes místo toho: ${nex.name}`);
@@ -1760,6 +1807,11 @@ document.addEventListener('click', async (ev) => {
     case 'back': if (history.length > 1) history.back(); else go('home'); break;
     case 'preview': previewDay = el.dataset.day; render(); break;
     case 'tip': document.getElementById('tiptext').textContent = randomTip(); break;
+    case 'plan-mode':
+      if (!PLANS[el.dataset.v] || el.dataset.v === planKey()) break;
+      store.update((st) => { st.settings.plan = el.dataset.v; });
+      previewDay = null; planOpen = null;
+      haptic('success'); toast(`Plán: ${PLANS[planKey()].name}`); render(); break;
     case 'theme': store.update((st) => { st.settings.theme = el.dataset.v; }); applyTheme(); render(); break;
     case 'accent': store.update((st) => { st.settings.accent = el.dataset.v; }); applyTheme(); render(); break;
     case 'warm': upd((st) => { st.active.warm[+el.dataset.i] = !st.active.warm[+el.dataset.i]; }); render(); break;
@@ -1775,7 +1827,7 @@ document.addEventListener('click', async (ev) => {
     case 'swap-to': sheetOpen = false; swapExercise(el.dataset.id, swapRemember); render(); scrollTop(); break;
     case 'plan-swap': {
       const { orig, id } = el.dataset;
-      store.update((st) => { st.swaps = st.swaps || {}; if (id === orig) delete st.swaps[orig]; else st.swaps[orig] = id; });
+      store.update((st) => rememberSwap(st, planKey(), orig, id));
       haptic('success');
       toast(id === orig ? `Zpátky na: ${EXERCISES[id].name}` : `Teď v plánu: ${EXERCISES[id].name}`);
       planOpen = el.dataset.key; render(); planOpen = null; break;

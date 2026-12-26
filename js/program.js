@@ -11,7 +11,7 @@
 //       'bw'  = vlastní váha (progrese přes opakování)
 //       'sec' = výdrž v sekundách
 // eq:   jaké závaží se nakládá (podle toho appka nabízí jen váhy, které v gymu jsou)
-//       'db' = jednoručky · 'bar' = osa s kotouči · 'machine' = stroj / kladka (výchozí pro 'kg')
+//       'db' = jednoručky · 'bar' = osa s kotouči · 'ez' = EZ osa · 'machine' = stroj / kladka (výchozí pro 'kg')
 // need: co ke cviku potřebuješ
 // alts: náhrady, když vybavení chybí nebo je obsazené (dají se ťuknutím vyměnit)
 export const EXERCISES = {
@@ -105,7 +105,7 @@ export const EXERCISES = {
       'Pomalu spusť až do úplného natažení – tady je ten efekt.',
     ],
     cues: ['Lokty zůstávají vzadu', 'Dole plné natažení', 'Lehčí než normální bicepsový zdvih'],
-    alts: ['dbCurl', 'cableCurl'],
+    alts: ['dbCurl', 'ezCurl', 'cableCurl'],
   },
   ohTriceps: {
     name: 'Francouzský tlak s jednoručkou nad hlavou',
@@ -120,7 +120,7 @@ export const EXERCISES = {
       'Propni ruce zpět nahoru.',
     ],
     cues: ['Lokty u hlavy', 'Hluboké natažení dole', 'Žebra dolů'],
-    alts: ['cableOhTriceps', 'ropePushdown'],
+    alts: ['cableOhTriceps', 'skullCrusher', 'ropePushdown'],
   },
   rdl: {
     name: 'Rumunský mrtvý tah s jednoručkami',
@@ -136,7 +136,7 @@ export const EXERCISES = {
       'Vrať se nahoru zatnutím hýždí.',
     ],
     cues: ['Záda rovná jako prkno', 'Kolena se skoro nehýbou', 'Nejde o hloubku, jde o tah'],
-    alts: ['barbellRdl', 'singleLegRdl', 'backExtension'],
+    alts: ['barbellRdl', 'slidingLegCurl', 'backExtension', 'singleLegRdl'],
   },
   dbBench: {
     name: 'Tlak s jednoručkami na rovné lavici',
@@ -180,7 +180,7 @@ export const EXERCISES = {
       'Pomalu (3 s) zpět, ale nepouštěj závaží úplně dolů.',
     ],
     cues: ['Kyčle zůstávají na sedáku', 'Pomalé spouštění', 'Bez trhání'],
-    alts: ['seatedHamCurl', 'singleLegRdl'],
+    alts: ['seatedHamCurl', 'singleLegRdl', 'slidingLegCurl'],
   },
   hammerCurl: {
     name: 'Kladivové zdvihy s jednoručkami',
@@ -209,7 +209,7 @@ export const EXERCISES = {
       'Pomalu zpět, až jsou předloktí nad vodorovnou.',
     ],
     cues: ['Lokty jsou pant', 'Trup se nehýbe', 'Dole roztáhni a stiskni'],
-    alts: ['barPushdown', 'ohTriceps', 'benchDip'],
+    alts: ['barPushdown', 'ohTriceps', 'skullCrusher', 'benchDip'],
   },
   cableCrunch: {
     name: 'Zkracovačky v kleku s horní kladkou',
@@ -238,7 +238,7 @@ export const EXERCISES = {
       'Vytlač se co nejvýš na špičky, nahoře 1 s pauza.',
     ],
     cues: ['Celý rozsah', 'Dole se nenechávej odrážet', 'Pauza nahoře'],
-    alts: ['legPressCalf', 'dbCalf'],
+    alts: ['legPressCalf', 'dbCalf', 'seatedDbCalf'],
   },
   legPress: {
     name: 'Legpres',
@@ -253,7 +253,7 @@ export const EXERCISES = {
       'Tlač přes paty, nahoře kolena nezamykej.',
     ],
     cues: ['Kolena ve směru špiček', 'Nahoře nepropínat do zámku', 'Pomalu dolů'],
-    alts: ['hackSquat', 'gobletSquat', 'squat'],
+    alts: ['hackSquat', 'gobletSquat', 'heelGoblet', 'squat'],
   },
   bulgarian: {
     name: 'Bulharský dřep',
@@ -312,7 +312,7 @@ export const EXERCISES = {
       'Pomalu (3 s) zpět.',
     ],
     cues: ['Drž se madel, zadek na sedáku', 'Nahoře stisk', 'Bez kopání'],
-    alts: ['sissySquat', 'gobletSquat'],
+    alts: ['heelGoblet', 'sissySquat', 'gobletSquat'],
   },
   legRaise: {
     name: 'Zvedání nohou ve visu',
@@ -513,6 +513,7 @@ export const EXERCISES = {
       'Pomalu (3 s) zpět.',
     ],
     cues: ['Ramena dolů', 'Bez trhání', 'Pauza nahoře'],
+    alts: ['lateralRaise', 'cableLateral'],
   },
   dbCurl: {
     name: 'Bicepsový zdvih s jednoručkami ve stoji',
@@ -569,6 +570,7 @@ export const EXERCISES = {
       'Vrať se nahoru zatnutím hýždí.',
     ],
     cues: ['Osa u těla', 'Záda rovná', 'Kolena se skoro nehýbou'],
+    alts: ['rdl', 'backExtension', 'singleLegRdl'],
   },
   backExtension: {
     name: 'Záklony na hyperextenzi',
@@ -597,6 +599,7 @@ export const EXERCISES = {
       'Vytlač ji nahoru nad ramena. Těžké série jen s jištěním nebo s bezpečnostními zarážkami.',
     ],
     cues: ['Lopatky do kapes', 'Lokty asi 45°', 'Zadek na lavici'],
+    alts: ['dbBench', 'machineChestPress', 'pushup'],
   },
   machineChestPress: {
     name: 'Tlak na hrudník na stroji',
@@ -653,6 +656,7 @@ export const EXERCISES = {
       'Vrať se nahoru zatnutím hýždě. Dodělej opakování, pak druhá noha.',
     ],
     cues: ['Boky rovně, netočit', 'Klidně se přidrž stroje', 'Opakování = na každou nohu'],
+    alts: ['slidingLegCurl', 'rdl', 'barbellRdl'],
   },
   cableHammer: {
     name: 'Kladivové zdvihy s lanem na kladce',
@@ -737,6 +741,7 @@ export const EXERCISES = {
       'Nahoře 1 s pauza. Dodělej opakování, pak druhá noha.',
     ],
     cues: ['Celý rozsah', 'Neodrážej se', 'Opakování = na každou nohu'],
+    alts: ['seatedDbCalf'],
   },
   walkingLunge: {
     name: 'Výpady v chůzi s jednoručkami',
@@ -807,6 +812,7 @@ export const EXERCISES = {
       'Pomalu spusť, bedra zůstávají přitisknutá.',
     ],
     cues: ['Bedra dole', 'Pomalu dolů', 'Bez švihu'],
+    alts: ['legRaise', 'floorCrunch', 'deadBug'],
   },
   deadBug: {
     name: 'Mrtvý brouk (dead bug)',
@@ -835,11 +841,214 @@ export const EXERCISES = {
       'Pak druhá strana – čas platí pro každou stranu.',
     ],
     cues: ['Boky nahoru', 'Hlava v prodloužení páteře', 'Čas = na každou stranu'],
+    alts: ['plank', 'mountainClimber', 'woodchop', 'deadBug'],
+  },
+
+  // ---- cviky pro gym bez strojů na nohy ----
+  hipThrust: {
+    name: 'Hip thrust s osou',
+    en: 'Barbell hip thrust',
+    muscles: 'Hýždě, zadní stehna',
+    need: 'osa + kotouče + lavice (a něco měkkého pod osu)',
+    unit: 'kg', eq: 'bar', startKg: 30, inc: 5, reps: [10, 12], repsAdv: [8, 10], rest: 90, compound: true,
+    how: [
+      'Sedni si na zem, spodek lopatek opři o hranu lavice, osu dej do ohybu kyčlí (podlož ji ručníkem).',
+      'Chodidla na šíři boků tak, aby nahoře byly holeně svisle.',
+      'Zatlač přes paty a zvedni boky do roviny s trupem.',
+      'Nahoře 1 s zatni hýždě, pak pomalu dolů.',
+    ],
+    cues: ['Brada k hrudníku', 'Neprohýbej bedra', 'Tlač patami'],
+    alts: ['gluteBridge', 'stepUp'],
+  },
+  gluteBridge: {
+    name: 'Zvedání boků s jednoručkou',
+    en: 'Dumbbell glute bridge',
+    muscles: 'Hýždě, zadní stehna',
+    need: '1 jednoručka + podložka',
+    unit: 'kg', eq: 'db', startKg: 14, inc: 2, reps: [12, 15], repsAdv: [12, 15], rest: 75,
+    how: [
+      'Lehni si na záda, kolena pokrčená, jednoručku polož na boky a drž ji.',
+      'Přes paty zvedni boky, dokud tělo není rovné od ramen po kolena.',
+      'Nahoře 1–2 s zatni hýždě, pak pomalu spusť.',
+    ],
+    cues: ['Paty blízko zadku', 'Nahoře zatnout', 'Bedra neprohýbat'],
+  },
+  heelGoblet: {
+    name: 'Goblet dřep s patami na kotoučích',
+    en: 'Heel elevated goblet squat',
+    muscles: 'Přední stehna (náhrada za předkopávání)',
+    need: '1 jednoručka + 2 malé kotouče pod paty',
+    unit: 'kg', eq: 'db', startKg: 12, inc: 2, reps: [12, 15], repsAdv: [10, 12], rest: 90, compound: true,
+    how: [
+      'Paty polož na dva malé kotouče, chodidla o něco blíž u sebe.',
+      'Jednoručku drž svisle u hrudníku.',
+      'Jdi rovně dolů, kolena klidně přes špičky, trup vzpřímený.',
+      'Nahoru vytlač předními stehny, nahoře nohy úplně nepropínej.',
+    ],
+    cues: ['Trup svisle', 'Dolů 3 sekundy', 'Bolí koleno? Jdi míň hluboko'],
+    alts: ['gobletSquat', 'walkingLunge', 'stepUp', 'sissySquat'],
+  },
+  slidingLegCurl: {
+    name: 'Zakopávání na zemi s ručníkem',
+    en: 'Sliding leg curl',
+    muscles: 'Zadní stehna (náhrada za zakopávání na stroji)',
+    need: 'ručník na hladké podlaze',
+    unit: 'bw', startKg: null, reps: [6, 10], repsAdv: [8, 12], rest: 75,
+    how: [
+      'Lehni si na záda, paty na ručník, boky zvedni.',
+      'Pomalu odsouvej paty od sebe, boky drž nahoře.',
+      'Přitáhni paty zpátky k zadku.',
+      'Moc těžké? Dělej jen pomalé odsouvání a zpátky se vrať s boky na zemi.',
+    ],
+    cues: ['Boky nahoře', 'Od sebe 3 sekundy', 'Bedra neprohýbat'],
+  },
+  seatedDbCalf: {
+    name: 'Výpony vsedě s jednoručkami',
+    en: 'Seated dumbbell calf raise',
+    muscles: 'Lýtka (hlubší sval)',
+    need: 'jednoručky + lavice + kotouč pod špičky',
+    unit: 'db', startKg: 12, inc: 2, reps: [15, 20], repsAdv: [15, 20], rest: 45,
+    how: [
+      'Sedni si na lavici, špičky na kotouč, jednoručky postav na kolena.',
+      'Spusť paty co nejníž.',
+      'Zvedni se co nejvýš na špičky, nahoře 1 s vydrž.',
+    ],
+    cues: ['Celý rozsah', 'Dole krátká pauza', 'Neodrážej se'],
+  },
+  ezCurl: {
+    name: 'Bicepsový zdvih s EZ osou',
+    en: 'EZ bar curl',
+    muscles: 'Biceps, předloktí',
+    need: 'EZ osa (ta zahnutá)',
+    unit: 'kg', eq: 'ez', startKg: 15, inc: 2.5, reps: [10, 12], repsAdv: [8, 10], rest: 60,
+    how: [
+      'Stůj rovně, osu chyť podhmatem na šikmých částech, zhruba na šíři ramen.',
+      'Lokty drž u těla.',
+      'Zvedni osu k hrudníku, nahoře stiskni biceps.',
+      'Spouštěj 2–3 sekundy až do natažení.',
+    ],
+    cues: ['Lokty u těla', 'Žádné houpání', 'Dole natažené ruce'],
+    alts: ['dbCurl', 'inclineCurl', 'cableCurl', 'hammerCurl'],
+  },
+  skullCrusher: {
+    name: 'Francouzský tlak s EZ osou vleže',
+    en: 'EZ bar skull crusher',
+    muscles: 'Triceps',
+    need: 'EZ osa + rovná lavice',
+    unit: 'kg', eq: 'ez', startKg: 15, inc: 2.5, reps: [10, 12], repsAdv: [8, 10], rest: 75,
+    how: [
+      'Lehni si na lavici, osu drž nad rameny, ruce natažené.',
+      'Ohýbej jen lokty a spouštěj osu kousek za čelo.',
+      'Lokty míří ke stropu a nejdou od sebe.',
+      'Propni ruce zpátky nahoru.',
+    ],
+    cues: ['Pomalu dolů', 'Lokty u sebe', 'Lehká váha, je to nad hlavou'],
+  },
+  facePull: {
+    name: 'Přítah lana k obličeji (face pull)',
+    en: 'Cable face pull',
+    muscles: 'Zadní ramena, horní záda, držení těla',
+    need: 'kladka ve výšce obličeje + lano',
+    unit: 'kg', startKg: 10, inc: 2.5, reps: [12, 15], repsAdv: [15, 20], rest: 60,
+    how: [
+      'Kladku nastav zhruba do výšky očí, lano chyť tak, že palce míří k tobě.',
+      'Ustup o krok, ruce natažené.',
+      'Táhni lano k čelu, lokty jdou do stran a nahoru.',
+      'Na konci stáhni lopatky k sobě, pak pomalu zpátky.',
+    ],
+    cues: ['Lokty vysoko', 'Nezaklánět se', 'Lehká váha, čistý pohyb'],
+    alts: ['rearDeltFly', 'chestRow'],
+  },
+  rearDeltFly: {
+    name: 'Rozpažování v předklonu',
+    en: 'Bent-over rear delt fly',
+    muscles: 'Zadní ramena, horní záda',
+    need: 'lehké jednoručky',
+    unit: 'db', startKg: 4, inc: 1, reps: [12, 15], repsAdv: [15, 20], rest: 60,
+    how: [
+      'Předkloň se v kyčlích s rovnými zády, jednoručky visí pod rameny.',
+      'Lokty lehce pokrčené, zvedej ruce do stran.',
+      'Nahoře krátce vydrž, pak pomalu spusť.',
+    ],
+    cues: ['Záda rovná', 'Bez švihu', 'Táhni lokty do stran'],
+  },
+  pallofPress: {
+    name: 'Pallof press na kladce',
+    en: 'Pallof press',
+    muscles: 'Střed těla, šikmé břicho (brání rotaci a chrání záda)',
+    need: 'kladka ve výšce hrudníku + madlo',
+    unit: 'kg', startKg: 7.5, inc: 2.5, reps: [10, 12], repsAdv: [12, 15], rest: 45, perSide: true,
+    how: [
+      'Stůj bokem ke kladce, madlo drž oběma rukama u hrudníku.',
+      'Udělej krok od kladky, ať tě lanko tahá do strany.',
+      'Zpevni břicho a natáhni ruce před sebe, trup se nesmí otočit.',
+      '1–2 s vydrž, vrať ruce k hrudníku. Pak druhá strana.',
+    ],
+    cues: ['Trup se netočí', 'Hýždě zatnuté', 'Opakování = na každou stranu'],
+    alts: ['woodchop', 'deadBug', 'sidePlank'],
+  },
+  woodchop: {
+    name: 'Dřevorubec na kladce',
+    en: 'Cable woodchop',
+    muscles: 'Šikmé břicho, střed těla',
+    need: 'horní kladka + madlo',
+    unit: 'kg', startKg: 7.5, inc: 2.5, reps: [10, 12], repsAdv: [12, 15], rest: 45, perSide: true,
+    how: [
+      'Stůj bokem ke kladce, madlo drž oběma rukama nad ramenem.',
+      'Táhni šikmo dolů k opačnému koleni, otáčí se trup i boky.',
+      'Ruce skoro natažené, pracuje břicho.',
+      'Pomalu zpátky nahoru. Pak druhá strana.',
+    ],
+    cues: ['Otáčej se v bocích, ne v bedrech', 'Pomalu zpátky', 'Opakování = na každou stranu'],
+  },
+  superman: {
+    name: 'Superman (zvedání trupu vleže)',
+    en: 'Superman hold',
+    muscles: 'Spodní záda, hýždě',
+    need: 'podložka',
+    unit: 'bw', startKg: null, reps: [10, 15], repsAdv: [12, 20], rest: 45,
+    how: [
+      'Lehni si na břicho, ruce natažené před sebe nebo podél těla.',
+      'Zvedni hrudník a nohy pár centimetrů nad zem.',
+      '2 s vydrž, dívej se do země.',
+      'Pomalu spusť.',
+    ],
+    cues: ['Jen malý pohyb', 'Hýždě zatnuté', 'Píchne v zádech? Přestaň a dej bird dog'],
+    alts: ['birdDog', 'backExtension'],
+  },
+  birdDog: {
+    name: 'Bird dog (protilehlá ruka a noha)',
+    en: 'Bird dog',
+    muscles: 'Spodní záda, střed těla, hýždě',
+    need: 'podložka',
+    unit: 'bw', startKg: null, reps: [8, 12], repsAdv: [10, 15], rest: 45, perSide: true,
+    how: [
+      'Klekni si na všechny čtyři, záda rovná.',
+      'Natáhni pravou ruku dopředu a levou nohu dozadu.',
+      '2 s vydrž, boky zůstávají rovně.',
+      'Vrať se a dodělej opakování, pak druhá strana.',
+    ],
+    cues: ['Boky se nenaklání', 'Břicho zpevněné', 'Opakování = na každou stranu'],
+  },
+  mountainClimber: {
+    name: 'Horolezec (mountain climbers)',
+    en: 'Mountain climbers',
+    muscles: 'Břicho, ramena a hlavně kondice',
+    need: 'nic',
+    unit: 'sec', startKg: null, reps: [20, 40], repsAdv: [30, 45], rest: 45, step: 5,
+    how: [
+      'Pozice jako na klik, ruce pod rameny.',
+      'Střídavě přitahuj kolena k hrudníku.',
+      'Začni pomalu, tempo přidej, až když boky zůstávají dole.',
+    ],
+    cues: ['Boky dole', 'Břicho zpevněné', 'Dýchej'],
+    alts: ['plank', 'deadBug'],
   },
 };
 
 // ss: true = supersérie s následujícím cvikem (střídáš je bez pauzy, pauza až po dvojici).
 // buildPlus = série navíc od fáze Stavba.
+// Dylanův režim: pro gym se všemi stroji.
 export const DAYS = {
   A: {
     key: 'A',
@@ -893,6 +1102,84 @@ export const DAYS = {
   },
 };
 
+// Můj gym: jedna část těla na den, bez legpresu, předkopávání, zakopávání a stroje na lýtka.
+// Kostra a rozsahy opakování zůstávají z Dylanova plánu.
+// cardio = kardio po vahách (min se počítají do týdenního cíle)
+export const GYM_DAYS = {
+  A: {
+    key: 'A',
+    weekday: 1,
+    title: 'Den A – Horní tělo',
+    short: 'Po',
+    focus: 'Bench press, horní záda, ramena, paže',
+    cardio: { min: 15, text: 'Kardio: 15 min chůze do kopce na pásu (sklon 8–12 %, svižně, ale ať můžeš mluvit)' },
+    items: [
+      { id: 'barbellBench', sets: 3 },
+      { id: 'latPulldown', sets: 3 },
+      { id: 'ohp', sets: 3 },
+      { id: 'chestRow', sets: 3 },
+      { id: 'machineLateral', sets: 4 },
+      { id: 'facePull', sets: 3 },
+      { id: 'ezCurl', sets: 3, ss: true },
+      { id: 'ropePushdown', sets: 3 },
+    ],
+  },
+  B: {
+    key: 'B',
+    weekday: 3,
+    title: 'Den B – Core & spodní záda',
+    short: 'St',
+    focus: 'Spodní záda, střed těla, hrudník podruhé + nejvíc kardia',
+    cardio: { min: 20, text: 'Intervaly 20 min na kole, veslu nebo pásu: 4 min volně, pak 8× 30 s rychle + 90 s volně. Nemáš den? Dej 20 min svižné chůze do kopce.' },
+    items: [
+      { id: 'barbellRdl', sets: 3, buildPlus: 1 },
+      { id: 'inclineDb', sets: 3 },
+      { id: 'superman', sets: 3 },
+      { id: 'cableCrunch', sets: 3 },
+      { id: 'pallofPress', sets: 3 },
+      { id: 'lyingLegRaise', sets: 3, ss: true },
+      { id: 'sidePlank', sets: 3 },
+    ],
+  },
+  C: {
+    key: 'C',
+    weekday: 5,
+    title: 'Den C – Nohy',
+    short: 'Pá',
+    focus: 'Přední a zadní stehna, hýždě, lýtka – jen s osou a jednoručkami',
+    cardio: { min: 10, text: 'Kardio: 10 min volně na kole nebo chůze po rovině. Nohy už mají dost.' },
+    items: [
+      { id: 'squat', sets: 3, buildPlus: 1 },
+      { id: 'hipThrust', sets: 3 },
+      { id: 'bulgarian', sets: 3 },
+      { id: 'rdl', sets: 3 },
+      { id: 'heelGoblet', sets: 3 },
+      { id: 'dbCalf', sets: 4 },
+    ],
+  },
+};
+
+// Krátká rozcvička, ať se trénink i s kardiem vejde do 90minutové rezervace.
+// Rozcvičkové série u prvního cviku nevynechávat – ty chrání nejvíc.
+const GYM_WARMUP = [
+  '3 min svižně kolo, veslo nebo pás – lehce se zahřát',
+  '10× kroužení pažemi dopředu i dozadu + 10× dřep s vlastní vahou',
+  'První cvik: 2 lehké série (prázdná osa, pak asi polovina váhy)',
+];
+
+// Přepíná se v Nastavení → Tréninkový plán.
+// overhead = minuty na rozcvičku a protažení (kardio má každý den svoje)
+export const PLANS = {
+  gym: { name: 'Můj gym', days: GYM_DAYS, warmup: GYM_WARMUP, warmupNote: 'Stačí 5 minut. Rozcvičkové série u prvního cviku ale nevynechávej.', overhead: 7 },
+  dylan: { name: 'Dylanův režim', days: DAYS, warmup: null, warmupNote: '5–8 minut tě ochrání před zraněním.', overhead: 10 },
+};
+
+// Stroje, které v mém gymu nejsou – v plánu „Můj gym" se nenabízí ani jako náhrada.
+export const NOT_IN_GYM = new Set(['legPress', 'hackSquat', 'hamCurl', 'seatedHamCurl', 'legExt', 'calfRaise', 'legPressCalf']);
+
+// Týdenní cíl kardia v minutách (doporučení WHO: 150 min středně svižně).
+export const CARDIO_GOAL = 150;
+
 export const DAY_ORDER = ['A', 'B', 'C'];
 
 export const WARMUP = [
@@ -929,11 +1216,11 @@ export function phaseFor(week) {
   };
   if (w <= 6) return {
     key: 'base', name: 'Základní výcvik', w, adv: false,
-    desc: 'Plný počet sérií. Každý trénink zkus přidat opakování nebo váhu. 2–3 opakování v rezervě. Připravuješ se na Dylanův režim.',
+    desc: 'Plný počet sérií. Každý trénink zkus přidat opakování nebo váhu. 2–3 opakování v rezervě. Připravuješ se na Dylanovy rozsahy.',
     setDelta: 0, rir: '2–3',
   };
   if (w <= 10) return {
-    key: 'build', name: 'Dylanův režim', w, adv: true,
+    key: 'build', name: 'Těžké týdny', w, adv: true,
     desc: 'Přecházíš na Dylanovy rozsahy: těžší váhy, méně opakování na hlavních cvicích, dřep 4×5. 1–2 opakování v rezervě.',
     setDelta: 0, rir: '1–2', buildPlus: true,
   };

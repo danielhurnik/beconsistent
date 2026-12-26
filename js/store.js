@@ -16,6 +16,7 @@ const DEFAULT_STATE = () => ({
     startDate: null, // ISO datum pondělí, kdy začala sezóna
   },
   settings: {
+    plan: 'gym', // gym | dylan (viz PLANS v program.js)
     gymUrl: 'https://gym28.cz/',
     slotStart: '', // obvyklý čas tréninku – vyplníš v Nastavení
     slotEnd: '',
@@ -31,6 +32,7 @@ const DEFAULT_STATE = () => ({
     eqDbHeavy: 2, // jednoručky nad 10 kg po … kg
     eqDbMax: 40, // nejtěžší jednoručka
     eqBar: 20, // osa bez kotoučů
+    eqEz: 10, // EZ osa bez kotoučů
     eqPlate: 1.25, // nejmenší kotouč (osa jde nahoru po 2× tolik)
     eqMachine: 2.5, // stroje a kladky po … kg
     // připomínky do kalendáře
@@ -40,7 +42,8 @@ const DEFAULT_STATE = () => ({
     bookRemindAt: '20:00', // v kolik
   },
   weights: {}, // exId -> { kg, reps, fails }
-  swaps: {}, // exId z plánu -> exId náhrady (když něco v gymu chybí)
+  swaps: {}, // exId z plánu -> exId náhrady (když něco v gymu chybí) – Dylanův režim
+  swapsGym: {}, // totéž pro plán Můj gym
   sessions: [],
   bodyLog: [],
   cardio: [], // { date, min } – LISS ve volné dny

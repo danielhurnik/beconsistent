@@ -1,6 +1,6 @@
 // Offline cache app shellu.
 // API volání (Spotify, Supabase) jdou vždy na síť.
-const CACHE = 'bc-v19';
+const CACHE = 'bc-v20';
 const SHELL = [
   './',
   './index.html',
